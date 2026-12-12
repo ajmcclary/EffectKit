@@ -1,6 +1,11 @@
 // swift-tools-version: 6.3
 import PackageDescription
 
+let swiftSettings: [SwiftSetting] = [
+    .swiftLanguageMode(.v6),
+    .enableExperimentalFeature("StrictConcurrency"),
+]
+
 let package = Package(
     name: "EffectKit",
     platforms: [
@@ -24,11 +29,13 @@ let package = Package(
             dependencies: [
                 .product(name: "Clocks", package: "swift-clocks"),
                 .product(name: "ComposableArchitecture", package: "swift-composable-architecture"),
-            ]
+            ],
+            swiftSettings: swiftSettings
         ),
         .testTarget(
             name: "EffectKitTests",
-            dependencies: ["EffectKit"]
+            dependencies: ["EffectKit"],
+            swiftSettings: swiftSettings
         ),
     ]
 )
