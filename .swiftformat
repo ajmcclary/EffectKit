@@ -1,0 +1,36 @@
+# SwiftFormat config for EffectKit
+
+--swiftversion 6.0
+--header strip
+--maxwidth 120
+
+--exclude .build,.swiftpm
+
+# Disable rules that conflict with TCA reducer organization
+--disable blankLinesAroundMark
+--disable organizeDeclarations
+--disable sortDeclarations
+--disable opaqueGenericParameters
+
+# Disable redundantSelf — Swift 6 strict concurrency requires explicit self in
+# closures within nonisolated classes (e.g., Mutex.withLock, Task closures)
+--disable redundantSelf
+
+# Disable preferKeyPath — rewrites `{ $0 }` → `\.self` which the Swift Testing
+# `#expect` macro cannot type-check (cannot infer key-path root type from
+# context), causing compile errors in test targets.
+--disable preferKeyPath
+
+# Enable opt-in rules
+--enable blockComments
+--enable docComments
+--enable isEmpty
+--enable markTypes
+--enable wrapConditionalBodies
+--enable wrapEnumCases
+--enable wrapSwitchCases
+--enable consistentSwitchCaseSpacing
+--enable redundantProperty
+--enable redundantStaticSelf
+--enable genericExtensions
+--enable blankLineAfterImports
