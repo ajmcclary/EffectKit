@@ -2,6 +2,10 @@
 
 All notable changes to EffectKit are documented in this file.
 
+## [1.0.1] - 2026-12-12
+
+- The `LICENSE` file is the plain MIT text. It carried a trailing paragraph that did not describe this package.
+
 ## [1.0.0] - 2026-12-12
 
 First release.
