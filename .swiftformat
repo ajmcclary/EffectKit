@@ -16,6 +16,10 @@
 # closures within nonisolated classes (e.g., Mutex.withLock, Task closures)
 --disable redundantSelf
 
+# Disable extensionAccessControl — it hoists `public` from the members onto the
+# extension, which also makes public any member that had no modifier.
+--disable extensionAccessControl
+
 # Disable preferKeyPath — rewrites `{ $0 }` → `\.self` which the Swift Testing
 # `#expect` macro cannot type-check (cannot infer key-path root type from
 # context), causing compile errors in test targets.
