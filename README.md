@@ -12,7 +12,7 @@ function that returns a cancellable `Effect`, so the same three patterns do not 
   exponentially, up to 32 times the interval and never past 60 seconds (an interval longer than that is kept as
   it is), and returns to the base interval on the next success. After
   `maxConsecutiveFailures` failures in a row (10 by default) it sends `onExhausted`, or `onError` when there is no
-  `onExhausted`, and stops. An interval of zero or less does nothing.
+  `onExhausted`, and stops. With an interval of zero or less it never polls.
 
 Every effect is `.cancellable(id:cancelInFlight: true)`: a second effect with the same ID cancels the first.
 The two that wait take the clock as a parameter, so a test drives them with a `TestClock`.
@@ -87,6 +87,95 @@ There is a shorthand that takes seconds:
 ```swift
 return delayedDismissEffect(.dismissed, after: 1, id: CancelID.dismiss, clock: clock)
 ```
+
+### Polling
+
+```swift
+import ComposableArchitecture
+import EffectKit
+import Foundation
+
+@Reducer
+struct JobMonitor {
+    enum Status: Equatable, Sendable {
+        case running
+        case finished
+    }
+
+    @ObservableState
+    struct State: Equatable {
+        let jobID: UUID
+        var status: Status?
+        var errorMessage: String?
+        var gaveUp = false
+    }
+
+    enum Action {
+        case start
+        case stop
+        case updated(Status)
+        case failed(String)
+        case exhausted(String)
+    }
+
+    enum CancelID {
+        case poll
+    }
+
+    let clock: any Clock<Duration>
+    let fetchStatus: @Sendable (UUID) async throws -> Status
+
+    var body: some Reducer<State, Action> {
+        Reduce { state, action in
+            switch action {
+            case .start:
+                return pollingEffect(
+                    id: state.jobID,
+                    interval: .seconds(2),
+                    clock: clock,
+                    poll: fetchStatus,
+                    isTerminal: { $0 == .finished },
+                    onUpdate: Action.updated,
+                    onError: Action.failed,
+                    cancelID: CancelID.poll,
+                    maxConsecutiveFailures: 3,
+                    onExhausted: Action.exhausted
+                )
+
+            case .stop:
+                return .cancel(id: CancelID.poll)
+
+            case let .updated(status):
+                state.status = status
+                state.errorMessage = nil
+                return .none
+
+            case let .failed(message):
+                state.errorMessage = message
+                return .none
+
+            case .exhausted:
+                state.gaveUp = true
+                return .none
+            }
+        }
+    }
+}
+```
+
+If the server fails twice, answers once, then goes down, the reducer receives these actions after `.start`:
+
+| Time | Poll result | Action | Next wait |
+| --- | --- | --- | --- |
+| 2 s | failure | `.failed` | 2 s |
+| 4 s | failure | `.failed` | 4 s |
+| 8 s | `.running` | `.updated(.running)` | 2 s, reset by the success |
+| 10 s | failure | `.failed` | 2 s |
+| 12 s | failure | `.failed` | 4 s |
+| 16 s | failure | `.exhausted` | none, polling has stopped |
+
+Sending `.start` again at any point replaces the loop: the next poll is 2 seconds later, with no failures counted.
+`.stop` ends it without another action.
 
 ## Testing
 
